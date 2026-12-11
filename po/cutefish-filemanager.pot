@@ -1042,6 +1042,10 @@ msgid "Compress Items"
 msgstr ""
 
 #: src/model/foldermodel.cpp
+msgid "Create Link on Desktop"
+msgstr ""
+
+#: src/model/foldermodel.cpp
 msgid "Hide Hidden Files"
 msgstr ""
 

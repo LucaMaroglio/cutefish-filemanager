@@ -1457,6 +1457,27 @@ void FolderModel::startArchive(OperationTaskPtr task, const std::string& operati
     });
 }
 
+void FolderModel::linkSelectedTo(const std::string& folderUrl)
+{
+    if (m_selection.empty() || isTrash() || folderUrl.empty())
+        return;
+
+    std::vector<std::string> urls;
+    for (const int row : selectedRows()) {
+        const FileItemPtr file = item(row);
+        // A link points at a path: files of a server without one have none.
+        if (file->path.empty())
+            return;
+        urls.push_back(base::url::fromLocalFile(file->path));
+    }
+    OperationsClient::instance().link(urls, folderUrl);
+}
+
+void FolderModel::linkSelectedToDesktop()
+{
+    linkSelectedTo(base::url::fromLocalFile(desktopPath()));
+}
+
 void FolderModel::compressSelected()
 {
     if (m_archive || m_selection.empty() || isTrash() || !rootItem().isWritable)
@@ -1726,6 +1747,7 @@ void FolderModel::createActions()
         {"openWith", tr("Open with")},
         {"showInFolder", tr("Show in Enclosing Folder")},
         {"compress", tr("Compress")},
+        {"linkToDesktop", tr("Create Link on Desktop")},
         {"cut", tr("Cut")},
         {"copy", tr("Copy")},
         {"paste", tr("Paste")},
@@ -1802,6 +1824,11 @@ void FolderModel::updateActions()
     m_actions["compress"].text = rows.size() == 1 && !items.empty()
                                          ? format(tr("Compress “{name}”"), {{"name", items.front()->name}})
                                          : std::string(tr("Compress Items"));
+
+    // The desktop's own items are there already.
+    const std::string desktop = desktopPath();
+    set("linkToDesktop", !rows.empty() && !trash && !hasRemoteFiles && !m_isDesktop,
+        files::LocalFileSystem::canChange(desktop));
 
     set("newFolder", !trash && !searching, rootItem().isWritable);
     set("newTextFile", !trash && !searching, rootItem().isWritable);

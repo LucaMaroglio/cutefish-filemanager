@@ -15,7 +15,6 @@
 #include "base/event_loop.h"
 #include "base/i18n.h"
 #include "base/json.h"
-#include "base/paths.h"
 #include "base/settings.h"
 #include "base/url.h"
 #include "ui/application.h"
@@ -34,12 +33,6 @@ namespace fm {
 
 static constexpr const char* kDisplayService = "org.cutefish.DisplayConfig1";
 static constexpr const char* kDisplayPath = "/org/cutefish/DisplayConfig1";
-
-static std::string desktopPath()
-{
-    const std::string path = base::paths::userDirectory(base::paths::UserDirectory::Desktop);
-    return path.empty() ? homePath() + "/Desktop" : path;
-}
 
 static std::string settingsPath()
 {

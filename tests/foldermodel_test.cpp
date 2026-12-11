@@ -461,6 +461,7 @@ TEST(FolderModelTest, ContextMenuActionsFollowTheSelection)
     EXPECT_TRUE(folder.action("copy").enabled);
     EXPECT_TRUE(folder.action("rename").visible);
     EXPECT_EQ(folder.action("compress").text, "Compress “notes.txt”");
+    EXPECT_TRUE(folder.action("linkToDesktop").visible);
     EXPECT_FALSE(folder.action("pasteInto").visible);
 
     folder.clearSelection();
@@ -469,6 +470,7 @@ TEST(FolderModelTest, ContextMenuActionsFollowTheSelection)
     EXPECT_FALSE(folder.action("open").visible);
     EXPECT_FALSE(folder.action("openWith").visible);
     EXPECT_TRUE(folder.action("pasteInto").visible);
+    EXPECT_TRUE(folder.action("linkToDesktop").visible);
 
     folder.setSelected(folder.rowForUrl(url(directory.filePath("notes.txt"))));
     folder.prepareContextMenu();
@@ -478,6 +480,42 @@ TEST(FolderModelTest, ContextMenuActionsFollowTheSelection)
     folder.prepareContextMenu();
     EXPECT_TRUE(folder.action("newFolder").enabled);
     EXPECT_TRUE(folder.action("newTextFile").visible);
+    EXPECT_FALSE(folder.action("linkToDesktop").visible);
+}
+
+// Linking makes a symbolic link to each selected item, files and folders alike.
+TEST(FolderModelTest, LinkSelectedToMakesSymbolicLinks)
+{
+    fm::OperationsClient::instance();
+    base::Process daemon;
+    ASSERT_TRUE(daemon.start(FILEMANAGER_DAEMON));
+    auto bus = base::dbus::Connection::open(base::dbus::Connection::Bus::Session, &loop());
+    ASSERT_TRUE(bus);
+    const base::dbus::Proxy manager(bus.get(), "org.cutefish.FileOperations", "/org/cutefish/FileOperations",
+                                    "org.cutefish.FileOperations.Manager1");
+    ASSERT_TRUE(runUntil(loop(), [&] { return manager.call("CanUndo").value<bool>().has_value(); }));
+
+    TemporaryDir from;
+    TemporaryDir to;
+    ASSERT_TRUE(writeFile(from.filePath("notes.txt")));
+    std::filesystem::create_directories(from.filePath("folder"));
+    FolderModel source;
+    source.setUrl(from.path());
+    ASSERT_TRUE(runUntil(loop(), [&] { return ready(source) && source.count() == 2; }));
+
+    source.setSelected(source.rowForUrl(url(from.filePath("notes.txt"))));
+    source.setSelected(source.rowForUrl(url(from.filePath("folder"))));
+    source.linkSelectedTo(url(to.path()));
+    ASSERT_TRUE(runUntil(loop(), [&] {
+        return std::filesystem::is_symlink(to.filePath("notes.txt")) && std::filesystem::is_symlink(to.filePath("folder"));
+    }));
+    EXPECT_EQ(std::filesystem::read_symlink(to.filePath("notes.txt")), from.filePath("notes.txt"));
+    EXPECT_EQ(std::filesystem::read_symlink(to.filePath("folder")), from.filePath("folder"));
+    // The originals stay where they were.
+    EXPECT_TRUE(std::filesystem::is_regular_file(from.filePath("notes.txt")));
+
+    daemon.terminate();
+    EXPECT_TRUE(daemon.waitForFinished(std::chrono::seconds(3)));
 }
 
 

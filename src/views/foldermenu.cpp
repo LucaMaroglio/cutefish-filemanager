@@ -23,6 +23,7 @@ void triggerAction(FolderModel& model, const std::string& name)
         {"openWith", [](FolderModel& m) { m.showOpenWithDialog(); }},
         {"showInFolder", [](FolderModel& m) { m.showInFolder(); }},
         {"compress", [](FolderModel& m) { m.compressSelected(); }},
+        {"linkToDesktop", [](FolderModel& m) { m.linkSelectedToDesktop(); }},
         {"cut", [](FolderModel& m) { m.cut(); }},
         {"copy", [](FolderModel& m) { m.copy(); }},
         {"paste", [](FolderModel& m) { m.paste(); }},
@@ -149,6 +150,7 @@ std::unique_ptr<ui::Menu> createFolderMenu(FolderModel& model)
         rows = true;
     }
     item("compress", selection);
+    item("linkToDesktop", selection);
 
     separator(selection
               && (model.action("cut").visible || model.action("copy").visible || model.action("trash").visible

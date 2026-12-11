@@ -158,6 +158,12 @@ std::string homePath()
     return home;
 }
 
+std::string desktopPath()
+{
+    const std::string path = cutefish::base::paths::userDirectory(cutefish::base::paths::UserDirectory::Desktop);
+    return path.empty() ? homePath() + "/Desktop" : cleanPath(path);
+}
+
 bool isOnSameVolume(const std::vector<std::string>& paths, const std::string& folder)
 {
     struct stat target;

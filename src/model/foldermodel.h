@@ -199,6 +199,10 @@ public:
     void openInNewWindow(const std::string& url = {});
     void openInNewTab();
     void compressSelected();
+    // Makes a symbolic link to each selected item in the folder at
+    // `folderUrl`; a name taken there asks, as a copy does.
+    void linkSelectedTo(const std::string& folderUrl);
+    void linkSelectedToDesktop();
     void extractSelectedArchive();
     // Extracts a local archive beside itself and selects the result, the way
     // opening it in the folder does.
